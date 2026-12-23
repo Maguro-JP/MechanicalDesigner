@@ -36,12 +36,23 @@ def light(im):
 class WheelsTest(unittest.TestCase):
     def test_tires_seen_at_an_angle_are_round(self):
         for hidden in (False, True):
-            for narrow, tilt in ((1.0, 0), (.8, 0), (.6, 0), (.4, 0), (.6, 20)):
-                got = wheels.check(light(tire(narrow, tilt, hidden=hidden)))
-                self.assertTrue(got["readable"], (narrow, tilt, hidden))
-                self.assertEqual(got["flaws"], [], (narrow, tilt, hidden))
+            for narrow in (1.0, .8, .6, .4):
+                got = wheels.check(light(tire(narrow, hidden=hidden)))
+                self.assertTrue(got["readable"], (narrow, hidden))
+                self.assertEqual(got["flaws"], [], (narrow, hidden))
                 long, short = got["tires"][0]["axes"]
-                self.assertAlmostEqual(short / long, narrow, delta=.05)
+                if not hidden:   # 上が隠れた車輪の本当の高さは、見えている所だけでは決まらない
+                    self.assertAlmostEqual(short / long, narrow, delta=.05)
+
+    def test_a_leaning_tire_is_not_called_flat(self):
+        self.assertEqual(wheels.check(light(tire(.6, 20)))["flaws"], [])   # 傾いた車輪は読めないことがある。崩れとは言わない
+
+    def test_a_dark_doorway_is_not_a_flat_tire(self):
+        im = Image.new("RGB", (600, 500), (150, 120, 100))
+        d = ImageDraw.Draw(im)
+        d.ellipse((200, 100, 320, 240), fill=(25, 22, 30))
+        d.rectangle((200, 170, 320, 420), fill=(25, 22, 30))
+        self.assertEqual(wheels.check(light(im))["flaws"], [])
 
     def test_flat_or_dented_tires_are_flaws(self):
         for case in (dict(flat=.35), dict(flat=.35, narrow=.6), dict(flat=.6), dict(dent=True)):
@@ -64,6 +75,16 @@ class WheelsTest(unittest.TestCase):
         im.paste(tire().crop((200, 200, 400, 400)).resize((130, 130), Image.LANCZOS), (700, 270))
         self.assertEqual(wheels.check(light(im))["flaws"], [])
         self.assertIn("左右のタイヤ", wheels.check(light(im), front=True)["flaws"][0][0])
+
+    def test_count_says_too_few_only_when_sure(self):
+        self.assertEqual(wheels.count(light(tire()), 1)["count"], 1)
+        self.assertEqual(wheels.count(light(tire()), 2)["count"], 1)       # もう 1 つは、らしい所も無い
+        self.assertTrue(wheels.count(light(tire()), 2)["readable"])
+        self.assertFalse(wheels.count(np.full((500, 600), 255.0), 2)["readable"])
+        faint = Image.new("RGB", (900, 500), "white")                      # 薄くて決め手の足りない車輪がとなりにある
+        faint.paste(tire().crop((200, 200, 400, 400)), (50, 200))
+        ImageDraw.Draw(faint).ellipse((600, 210, 780, 390), fill=(235, 235, 235), outline=(225, 225, 225))
+        self.assertFalse(wheels.count(light(faint), 2)["readable"])
 
     def test_outline_goes_round_the_tire(self):
         t = wheels.tires(light(tire(.6)))[0]

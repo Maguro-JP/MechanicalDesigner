@@ -2,4 +2,4 @@
 
 ## 0.1.0（2026-12-24）
 
-- 車輪の部品（`mechanical_designer/atelier_parts/wheels.py`）。AtelIer にあったタイヤの検品を移し、測り方を直した。真円からの外れではなく、そのタイヤ自身に合う楕円と比べる。
+- 車輪の部品（`mechanical_designer/atelier_parts/wheels.py`）。AtelIer にあったタイヤの検品を移し、測り方を直した。縁の向きが楕円にそろい、外側の帯がすぐ外より暗い所だけを車輪とする。店の日よけの影や車の窓を、つぶれたタイヤと読まない。車輪の数も数える。
