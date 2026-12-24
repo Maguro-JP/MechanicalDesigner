@@ -86,6 +86,28 @@ class WheelsTest(unittest.TestCase):
         ImageDraw.Draw(faint).ellipse((600, 210, 780, 390), fill=(235, 235, 235), outline=(225, 225, 225))
         self.assertFalse(wheels.count(light(faint), 2)["readable"])
 
+    def test_a_faint_wheel_in_a_dark_picture_is_read(self):
+        """暗い絵の車輪。ゴムとまわりの差は 25 ほどしか無いが、帯にむらが無い"""
+        dark = 67 + (light(tire()) - 20) * 27 / 235
+        got = wheels.check(dark)
+        self.assertTrue(got["readable"])
+        self.assertEqual(got["flaws"], [])
+
+    def test_round_things_that_are_not_rubber_are_not_wheels(self):
+        for paper, disc, size in (("white", (185, 185, 185), 90), ((240, 215, 200), (165, 130, 120), 90), ("white", (60, 40, 40), 19)):
+            im = Image.new("RGB", (600, 500), paper)
+            d = ImageDraw.Draw(im)
+            d.ellipse((300 - size, 250 - size, 300 + size, 250 + size), fill=disc)
+            if size < 30:   # 瞳。上はまぶたに隠れる
+                d.rectangle((250, 200, 350, 240), fill=paper)
+            self.assertFalse(wheels.check(light(im))["readable"], (disc, size))
+
+    def test_a_flat_tire_under_a_frame_is_a_flaw(self):
+        """上の片側がフレームで切れた車輪でも、下のつぶれを見つける"""
+        im = tire(flat=.3)
+        ImageDraw.Draw(im).polygon([(300, 300), (420, 150), (470, 190), (330, 320)], fill=(200, 200, 205))
+        self.assertEqual(len(wheels.check(light(im))["flaws"]), 1)
+
     def test_outline_goes_round_the_tire(self):
         t = wheels.tires(light(tire(.6)))[0]
         points = wheels.outline(t)
